@@ -13,6 +13,8 @@ App web para diseñar muebles, estantes y repisas en 3D. Funciona en el celular,
   - Herramienta Tabla: una línea horizontal crea un entrepaño, una vertical una división y un rectángulo un frente o puerta.
   - Borrador para quitar trazos y piezas.
 - **Insertar y clavar:** eliges largo, ancho, grosor y orientación de una tabla y tocas la cara del mueble donde va; queda pegada a esa cara.
+- **Proyecto desde cero:** el botón + de la esquina abre un diseño en blanco y guarda el anterior en Proyectos.
+- **Al tocar una pieza:** botón + para duplicarla y bote de basura para eliminarla. Puntos azules en su contorno para estirarla o achicarla, y arrastre para moverla, con ajuste a las orillas cercanas.
 - **Edición de piezas:** tamaño, posición, color, mover en pasos de 0.5 a 10 cm, duplicar y quitar.
 - **Girar con la mano** en todas direcciones (también por debajo), con un dedo o con el mouse, y botón de giro 360°.
 - **Vistas** 3D, frente, atrás, izquierda, derecha, arriba y abajo, con cotas sobre el modelo. Zoom con botones, con la rueda del mouse o con dos dedos. Deshacer y rehacer en la paleta.
