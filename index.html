@@ -28,7 +28,9 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .chip{background:var(--glass);border-radius:12px;padding:6px 10px;font-size:13px;box-shadow:var(--sh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip b{font-weight:600}
 .ib,.tb{width:44px;height:44px;border:0;border-radius:12px;background:none;display:grid;place-items:center;cursor:pointer;flex:none}
-.tb.on{background:var(--acc);color:#fff}.tb:disabled{opacity:.35}
+.tb.on{background:var(--acc);color:#fff}.tb.add{background:#e5261b;color:#fff;margin-top:2px}
+.nb label{display:block;margin-bottom:12px;font-size:14px;color:var(--mut)}.nb input[type=number]{display:block;width:100%;height:50px;font-size:20px;text-align:left;margin-top:4px}
+.ghelp{font-size:12px;line-height:1.3;color:var(--mut);padding:4px 8px;max-width:230px;align-self:center}.tb:disabled{opacity:.35}
 .corner{position:absolute;right:10px;top:10px}
 .corner .ib{background:var(--acc);color:#fff;box-shadow:var(--sh);border-radius:14px}
 .rail{position:absolute;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;background:var(--glass);border-radius:16px;box-shadow:var(--sh)}
@@ -157,7 +159,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     <button class="tb" data-tool="tabla" aria-label="Dibujar tabla"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="6" rx="1"/><path d="M7 9v6M17 9v6"/></svg></button>
     <button class="tb" data-tool="erase" aria-label="Borrador"><svg class="i" viewBox="0 0 24 24"><path d="M8 21h12M4 15l8-8 6 6-6 6H8z"/></svg></button>
     <span class="sep"></span>
-    <button class="tb" id="insB" aria-label="Insertar pieza de madera"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="6" rx="1"/><path d="M12 3v7M8.5 6.5h7"/></svg></button>
+    <button class="tb add" id="addB" aria-label="Agregar tabla"><svg class="i" viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
   <div class="pop" id="penPop" hidden>
     Color<input type="color" id="penC" value="#2457ff" aria-label="Color del lápiz">
@@ -401,25 +403,74 @@ function showPlaneGrid(){if(planeGrid){scene.remove(planeGrid);planeGrid.geometr
 function drawLive(){if(live){scene.remove(live);live.geometry.dispose()}
  if(!draw)return;live=new THREE.Line(new THREE.BufferGeometry().setFromPoints(draw),new THREE.LineBasicMaterial({color:tool==='tabla'?0x2457ff:$('#penC').value}));scene.add(live)}
 const ptrs=new Set();
-let drag=null;
-cv.addEventListener('pointerdown',e=>{ptrs.add(e.pointerId);down=ptrs.size===1?{x:e.clientX,y:e.clientY}:null;
- if(ptrs.size>1){draw=null;drawLive();if(drag){drag=null;controls.enabled=true;render()}return}
- if((tool==='orbit'||tool==='place')&&selP){setRay(e);const hh=hgroup.visible&&ray.intersectObjects(hgroup.children,false)[0];let mode=null,ax=0,sg=1;
-  if(hh){mode='size';ax=hh.object.userData.ax;sg=hh.object.userData.sg}
-  else if(tool==='orbit'){const h=ray.intersectObjects(group.children,false)[0];if(h&&h.object.userData.id===sel)mode='move'}
-  if(mode&&startDrag(mode,ax,sg)){controls.enabled=false;return}}
+let drag=null,g=null,lpTimer=null,lastTap={t:0,id:null};
+const ptrPos=new Map(),buzz=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
+const wpp=()=>2*camera.position.distanceTo(controls.target)*Math.tan(camera.fov*DEG/2)/Math.max(1,cv.clientHeight);
+const normA=v=>((v+180)%360+360)%360-180;
+const selMesh=()=>group.children.find(m=>m.userData.id===sel);
+function edgesExcept(){const ed=[[],[0],[]];pieces().forEach(p=>{if(p.id===sel)return;const pc=[p.x,p.y,p.z],ps=[p.w,p.h,p.d];for(let i=0;i<3;i++)ed[i].push(pc[i]-ps[i]/2,pc[i]+ps[i]/2)});return ed}
+function minYrel(s,r){const e=new THREE.Euler(r.rx*DEG,r.ry*DEG,r.rz*DEG,'YXZ'),v=new THREE.Vector3();let m=1e9;
+ for(const a of[-1,1])for(const b of[-1,1])for(const c of[-1,1]){v.set(a*s[0]/2,b*s[1]/2,c*s[2]/2).applyEuler(e);m=Math.min(m,v.y)}return m}
+function startG(e,hitPt){const sp=selP,m=selMesh();if(!sp||!m)return false;const r={rx:sp.rx||0,ry:sp.ry||0,rz:sp.rz||0},s3=[sp.w,sp.h,sp.d];
+ g={mode:'pending',x0:e.clientX,y0:e.clientY,c0:[sp.x,sp.y,sp.z],c:[sp.x,sp.y,sp.z],s:s3,r0:{...r},r:{...r},ed:edgesExcept(),mesh:m,hit:hitPt.clone(),moved:false,bot:sp.y+minYrel(s3,r)};
+ controls.enabled=false;clearTimeout(lpTimer);
+ lpTimer=setTimeout(()=>{if(g&&g.mode==='pending'){g.mode='lift';buzz();toast('Arrastra arriba o abajo para subir o bajar')}},480);return true}
+function applyG(){const r=g.r;g.mesh.position.set(...g.c);g.mesh.rotation.set(r.rx*DEG,r.ry*DEG,r.rz*DEG,'YXZ');placeHandles(g.c,g.s,g.mesh.rotation);g.moved=true;
+ const ang=[r.rx&&`inclinada ${r.rx}°`,r.rz&&`ladeada ${r.rz}°`,r.ry&&`girada ${r.ry}°`].filter(Boolean).join(' · ');
+ $('#chip').innerHTML=`<b>${esc(selP.n)}</b> · ${ang||`${f1(g.c[0])}, ${f1(g.c[1])}, ${f1(g.c[2])}`}`}
+function moveG(e){const dx=e.clientX-g.x0,dy=e.clientY-g.y0;
+ if(g.mode==='pending'&&Math.hypot(dx,dy)>8){clearTimeout(lpTimer);g.mode='move';const dir=new THREE.Vector3();camera.getWorldDirection(dir);
+  g.k=Math.abs(dir.y)>=.3?1:(Math.abs(dir.x)>Math.abs(dir.z)?0:2);const nn=new THREE.Vector3();nn.setComponent(g.k,1);g.pl=new THREE.Plane().setFromNormalAndCoplanarPoint(nn,g.hit)}
+ const flat=!(g.r.rx||g.r.ry||g.r.rz);
+ if(g.mode==='move'){setRay(e);const h=new THREE.Vector3();if(!ray.ray.intersectPlane(g.pl,h))return;h.sub(g.hit);
+  for(let i=0;i<3;i++){if(i===g.k)continue;let v=g.c0[i]+h.getComponent(i);
+   if(flat){const a=snapE(v-g.s[i]/2,g.ed[i]),b=snapE(v+g.s[i]/2,g.ed[i]);v=a!=null?a+g.s[i]/2:b!=null?b-g.s[i]/2:Math.round(v*2)/2}else v=Math.round(v*2)/2;
+   if(i===1&&flat)v=Math.max(v,g.s[1]/2);g.c[i]=v}
+  applyG()}
+ else if(g.mode==='lift'){let v=g.c0[1]-dy*wpp();
+  if(flat){const a=snapE(v-g.s[1]/2,g.ed[1]),b=snapE(v+g.s[1]/2,g.ed[1]);v=a!=null?a+g.s[1]/2:b!=null?b-g.s[1]/2:Math.round(v*2)/2;v=Math.max(v,g.s[1]/2)}else v=Math.round(v*2)/2;
+  g.c[1]=v;applyG()}}
+function beginTwo(){clearTimeout(lpTimer);const[a,b]=[...ptrPos.values()];g.mode='two';g.sub=null;g.t0={cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,ang:Math.atan2(b.y-a.y,b.x-a.x)};g.r0={...g.r};g.bot=g.c[1]+minYrel(g.s,g.r)}
+function twoG(){const[a,b]=[...ptrPos.values()];if(!b)return;const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;let da=Math.atan2(b.y-a.y,b.x-a.x)-g.t0.ang;da=Math.atan2(Math.sin(da),Math.cos(da));
+ const dx=cx-g.t0.cx,dy=cy-g.t0.cy;
+ if(!g.sub){if(Math.abs(da)>.2)g.sub='twist';else if(Math.abs(dy)>18&&Math.abs(dy)>=Math.abs(dx))g.sub='tilt';else if(Math.abs(dx)>18)g.sub='lean';else return;buzz()}
+ const sn=v=>{const q=Math.round(v/90)*90;return Math.abs(v-q)<9?q:Math.round(v/5)*5};
+ if(g.sub==='twist')g.r.ry=normA(sn(g.r0.ry-da/DEG));
+ else if(g.sub==='tilt')g.r.rx=normA(sn(g.r0.rx-dy*.55));
+ else g.r.rz=normA(sn(g.r0.rz-dx*.55));
+ if(g.sub!=='twist')g.c[1]=g.bot-minYrel(g.s,g.r);
+ applyG()}
+function commitG(){const q=g;g=null;clearTimeout(lpTimer);controls.enabled=true;if(!q.moved){render(true);return}
+ const r={...q.r},s3=[...q.s],nz=['rx','ry','rz'].filter(k=>r[k]);
+ if(nz.length===1&&r[nz[0]]%90===0){const k=nz[0];if(Math.abs(r[k])===90){const sw={rx:[1,2],ry:[0,2],rz:[0,1]}[k];[s3[sw[0]],s3[sw[1]]]=[s3[sw[1]],s3[sw[0]]]}r[k]=0}
+ push(1);setPiece(sel,{x:q.c[0],y:q.c[1],z:q.c[2],w:s3[0],h:s3[1],d:s3[2],rx:r.rx,ry:r.ry,rz:r.rz});render(true)}
+function cycleOrient(){const p=selP;if(!p||isRot(p))return orient('lay');const z=[p.w,p.h,p.d],k=z.indexOf(Math.min(...z));orient(k===1?'standF':k===2?'standS':'lay')}
+cv.addEventListener('pointerdown',e=>{ptrs.add(e.pointerId);ptrPos.set(e.pointerId,{x:e.clientX,y:e.clientY});down=ptrs.size===1?{x:e.clientX,y:e.clientY}:null;
+ if(ptrs.size>1){clearTimeout(lpTimer);draw=null;drawLive();if(drag){drag=null;controls.enabled=true;render()}if(g&&ptrPos.size===2)beginTwo();return}
+ if((tool==='orbit'||tool==='place')&&selP){setRay(e);const hh=hgroup.visible&&ray.intersectObjects(hgroup.children,false)[0];
+  if(hh){if(startDrag('size',hh.object.userData.ax,hh.object.userData.sg)){controls.enabled=false;return}}
+  else if(tool==='orbit'){const h=ray.intersectObjects(group.children,false)[0];if(h&&h.object.userData.id===sel&&startG(e,h.point))return}}
+ if(tool==='orbit'){setRay(e);const h=ray.intersectObjects(group.children,false)[0];
+  if(h){const id=h.object.userData.id,pt=h.point.clone();clearTimeout(lpTimer);
+   lpTimer=setTimeout(()=>{if(down&&ptrs.size===1){sel=id;render(true);buzz();const ev={clientX:down.x,clientY:down.y};startG(ev,pt);toast('Pieza agarrada: arrástrala')}},480)}}
  if(tool==='orbit'||tool==='place')return;setRay(e);
  if(tool==='erase'){eraseAt();return}
  const hit=new THREE.Vector3();if(!ray.ray.intersectPlane(curPlane().pl,hit))return;draw=[hit];drawLive()});
-cv.addEventListener('pointermove',e=>{if(drag&&ptrs.size===1){setRay(e);updDrag();return}
+cv.addEventListener('pointermove',e=>{if(ptrPos.has(e.pointerId))ptrPos.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(down&&!g&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>8)clearTimeout(lpTimer);
+ if(g){if(g.mode==='two')twoG();else if(ptrs.size===1)moveG(e);return}
+ if(drag&&ptrs.size===1){setRay(e);updDrag();return}
  if(!draw||ptrs.size>1)return;setRay(e);const hit=new THREE.Vector3();
  if(ray.ray.intersectPlane(curPlane().pl,hit)&&hit.distanceTo(draw[draw.length-1])>.35){draw.push(hit);drawLive()}});
-cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(drag){drag=null;controls.enabled=true;render()}draw=null;drawLive();down=null});
-cv.addEventListener('pointerup',e=>{ptrs.delete(e.pointerId);
+cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);ptrPos.delete(e.pointerId);clearTimeout(lpTimer);if(g){g=null;controls.enabled=true;render()}if(drag){drag=null;controls.enabled=true;render()}draw=null;drawLive();down=null});
+cv.addEventListener('pointerup',e=>{ptrs.delete(e.pointerId);ptrPos.delete(e.pointerId);clearTimeout(lpTimer);
+ if(g){if(g.mode==='two'||ptrPos.size===0){const wasTap=g.mode==='pending'&&!g.moved;commitG();
+   if(wasTap){const now=Date.now();if(lastTap.id===sel&&now-lastTap.t<350){cycleOrient();lastTap={t:0,id:null}}else lastTap={t:now,id:sel}}}
+  down=null;return}
  if(drag){const d=drag;drag=null;controls.enabled=true;
   if(d.moved){push(1);setPiece(sel,{x:d.c[0],y:d.c[1],z:d.c[2],w:d.s[0],h:d.s[1],d:d.s[2]});render(true);down=null;return}}
  const tap=down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8;
- if(tap&&tool==='orbit'){setRay(e);const h=ray.intersectObjects(group.children,false)[0];sel=h?h.object.userData.id:null;render(true)}
+ if(tap&&tool==='orbit'){setRay(e);const h=ray.intersectObjects(group.children,false)[0];sel=h?h.object.userData.id:null;if(sel)lastTap={t:Date.now(),id:sel};render(true)}
  if(tap&&tool==='place'){setRay(e);placeAt()}
  down=null;if(!draw)return;const pts=draw;draw=null;drawLive();
  if(tool==='pen'){push(1);strokes.push({p:pts.map(v=>[+v.x.toFixed(1),+v.y.toFixed(1),+v.z.toFixed(1)]),c:$('#penC').value,r:+$('#penR').value});render()}
@@ -455,7 +506,7 @@ function toPiece(pts){const list=pieces(),xs=[0],ys=[0];list.forEach(p=>{xs.push
 function eraseAt(){const hs=ray.intersectObject(sgroup,true).concat(ray.intersectObjects(group.children,false)).sort((a,b)=>a.distance-b.distance)[0];if(!hs)return;
  push(1);const o=hs.object;if(o.userData.stroke!==undefined)strokes.splice(o.userData.stroke,1);else delPiece(o.userData.id);render()}
 function posHint(){}
-function setTool(t){tool=t;$$('#tools .tb[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));$('#insB').classList.toggle('on',t==='place');
+function setTool(t){tool=t;$$('#tools .tb[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
  controls.enabled=true;controls.enableRotate=true;const draws=t==='pen'||t==='tabla';controls.touches={ONE:draws?-1:THREE.TOUCH.ROTATE,TWO:draws?THREE.TOUCH.DOLLY_ROTATE:THREE.TOUCH.DOLLY_PAN};controls.mouseButtons={LEFT:draws?-1:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:draws?THREE.MOUSE.ROTATE:THREE.MOUSE.PAN};$('#penPop').hidden=t!=='pen';
  const h=$('#hint');h.hidden=t==='orbit';draw=null;drawLive();
  if(t==='pen'){h.textContent='Dibuja con un dedo · dos dedos para girar y zoom';$('#plane').value=plane;setView(plane)}
@@ -477,7 +528,6 @@ $('#menuB').onclick=()=>drawer.classList.contains('open')?closeDrawer():openDraw
 $('#dClose').onclick=closeDrawer;
 $('#dExp').onclick=()=>{drawer.classList.toggle('full');$('#dExp svg').style.transform=drawer.classList.contains('full')?'rotate(180deg)':''};
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeDrawer();$('#viewsPop').hidden=true}});
-$('#insB').onclick=()=>{openDrawer('pie');const f=$('#insf');if(f)f.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'})};
 function zoom(f){const tg=controls.target.clone(),off=camera.position.clone().sub(tg);off.setLength(Math.min(1500,Math.max(20,off.length()*f)));anim={pos:tg.clone().add(off),tgt:tg}}
 function dupSel(){const p=selP;if(!p)return;push(1);const z=[p.w,p.h,p.d],k=z.indexOf(Math.min(...z)),c={...p,id:'c'+(++seq),n:p.n+' (copia)'};delete c.del;
  if(k===2)c.x+=p.w+.3;else if(k===1)c.y+=20;else c.x+=20;custom.push(c);sel=c.id;render(true);toast('Duplicada; arrástrala para acomodarla')}
@@ -504,7 +554,7 @@ const SB=[['lay','Acostar','<rect x="3" y="14" width="18" height="5" rx="1"/>'],
 const ANL={rx:'Inclinar',rz:'Ladear',ry:'Girar'};
 function renderSel(force){const bar=$('#selbar');if(!selP||tool==='pen'||tool==='tabla'){bar.hidden=true;selShown=null;return}
  bar.hidden=false;if(selShown===sel&&!force)return;selShown=sel;
- $('#sbrow').innerHTML=SB.map(([k,l,ic])=>`<button class="sbb${k==='tilt'&&angOpen?' on':''}" data-sb="${k}"><svg class="i" viewBox="0 0 24 24">${ic}</svg>${l}</button>`).join('');renderAng()}
+ $('#sbrow').innerHTML=`<span class="ghelp">1 dedo: mover · mantén: subir o bajar · 2 dedos: girar, parar o ladear · doble toque: parar/acostar</span>`+SB.filter(x=>x[0]==='edit'||x[0]==='done').map(([k,l,ic])=>`<button class="sbb${k==='tilt'&&angOpen?' on':''}" data-sb="${k}"><svg class="i" viewBox="0 0 24 24">${ic}</svg>${l}</button>`).join('');renderAng()}
 function renderAng(){const a=$('#ang');a.hidden=!angOpen||!selP;if(a.hidden)return;const p=selP;
  a.innerHTML=Object.entries(ANL).map(([k,l])=>`<label>${l}<input type="range" min="-180" max="180" step="1" data-an="${k}" value="${p[k]||0}" aria-label="${l}"><input type="number" min="-180" max="180" step="1" data-an="${k}" value="${p[k]||0}" inputmode="decimal" aria-label="${l} en grados"></label>`).join('')+
  `<div class="q">${[0,15,30,45,90].map(v=>`<button data-aq="${v}">${v}°</button>`).join('')}<button data-aq="r">Enderezar</button></div><p class="note" style="margin:4px 0 0" id="angN">Grados rápidos para: ${ANL[angK]}</p>`}
@@ -521,6 +571,19 @@ $('#ang').addEventListener('input',e=>{const k=e.target.dataset.an;if(!k)return;
  angK=k;$('#angN').textContent='Grados rápidos para: '+ANL[k];push();setPiece(sel,{[k]:v});$$(`#ang [data-an="${k}"]`).forEach(i=>{if(i!==e.target)i.value=v});render(false,true)});
 $('#ang').addEventListener('click',e=>{const b=e.target.closest('[data-aq]');if(!b||!sel)return;push(1);
  setPiece(sel,b.dataset.aq==='r'?{rx:0,ry:0,rz:0}:{[angK]:+b.dataset.aq});render(true);renderSel(true)});
+
+/* ---------- Tabla rápida (botón rojo) ---------- */
+let nb=ls.get('muebles-nb')||{L:60,A:30,t:18};
+$('#addB').onclick=()=>{modal(`<h2 style="margin-top:0">Nueva tabla</h2><div class="nb">
+ <label>Largo (cm)<input type="number" id="nbL" value="${nb.L}" min="1" max="500" step="0.5" inputmode="decimal"></label>
+ <label>Ancho (cm)<input type="number" id="nbA" value="${nb.A}" min="1" max="300" step="0.5" inputmode="decimal"></label>
+ <label>Grosor (mm)<input type="number" id="nbT" value="${nb.t}" min="3" max="100" step="1" inputmode="decimal"></label></div>
+ <div class="btns"><button class="btn" id="nbOk" style="flex:1">OK</button></div>`);
+ const ok=()=>{const L=parseFloat($('#nbL').value),A=parseFloat($('#nbA').value),T=parseFloat($('#nbT').value);
+  if(!(L>0&&A>0&&T>0)){toast('Escribe largo, ancho y grosor');return}nb={L,A,t:T};ls.set('muebles-nb',nb);
+  const pl=pieces(),b=bounds(pl),t=T/10,p={id:'c'+(++seq),n:'Tabla '+f1(L)+'×'+f1(A),k:'tabla',w:L,h:t,d:A,x:pl.length?b.x2+L/2+10:0,y:t/2,z:pl.length?(b.z1+b.z2)/2:0};
+  push(1);custom.push(p);sel=p.id;setTool('orbit');render(true);$('#modal').hidden=true;setView(view);toast('Tabla lista: arrástrala con un dedo')};
+ $('#nbOk').onclick=ok;$$('.nb input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')ok()}));setTimeout(()=>$('#nbL').focus(),50)};
 
 /* ---------- Insertar y clavar ---------- */
 let ins={L:60,A:30,t:18,o:'h',n:''},nstep=1;
