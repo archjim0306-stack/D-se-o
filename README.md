@@ -5,14 +5,17 @@ App web para diseñar muebles, estantes y repisas en 3D. Funciona en el celular,
 ## Funciones
 
 - **Plantillas:** rectangular, 2 módulos, escalonado, librero abierto, gabinete, cajonera, mesa, banco y repisas flotantes.
-- **Medidas en cm:** ancho, alto y fondo; grosor de tabla de 6 a 30 mm; módulos, escalones, entrepaños, cajones, zoclo, fondo, puertas y jaladeras.
+- **Medidas en cm:** ancho, alto y fondo; grosor de tabla de 6 a 30 mm.
+- **Estructura con botones + / −:** de 2 a 12 escalones, de 1 a 8 módulos, entrepaños, y hasta 8 cajones por módulo o escalón (con frente, costados, trasera y piso). También zoclo, fondo, puertas y jaladeras.
 - **Materiales:** pino, encino, nogal, cedro, triplay, MDF y melaminas, o un color propio por pieza.
 - **Paleta de dibujo:**
   - Lápiz a mano alzada sobre el frente, el lado o arriba.
   - Herramienta Tabla: una línea horizontal crea un entrepaño, una vertical una división y un rectángulo un frente o puerta.
   - Borrador para quitar trazos y piezas.
-- **Edición de piezas:** tamaño, posición, color, duplicar y quitar.
-- **Vistas** 3D, frente, lado y arriba, con cotas sobre el modelo. Deshacer y rehacer.
+- **Insertar y clavar:** eliges largo, ancho, grosor y orientación de una tabla y tocas la cara del mueble donde va; queda pegada a esa cara.
+- **Edición de piezas:** tamaño, posición, color, mover en pasos de 0.5 a 10 cm, duplicar y quitar.
+- **Girar con la mano** en todas direcciones (también por debajo), con un dedo o con el mouse, y botón de giro 360°.
+- **Vistas** 3D, frente, atrás, izquierda, derecha, arriba y abajo, con cotas sobre el modelo. Zoom con botones, con la rueda del mouse o con dos dedos. Deshacer y rehacer en la paleta.
 - **Lista de corte:** piezas agrupadas, m² de tablero, hojas de 122 × 244 cm (con 15% de merma) y peso aproximado.
 - **Proyectos:** se guardan en el navegador. También se puede sacar una imagen del diseño y copiar o pegar su código.
 
