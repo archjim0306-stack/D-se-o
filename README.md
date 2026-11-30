@@ -4,6 +4,8 @@ App web para diseñar muebles, estantes y repisas en 3D. Funciona en el celular,
 
 ## Funciones
 
+- **Barra inferior al seleccionar una pieza:** Parar, Acostar e Inclinar (pregunta los grados y la dirección), además de Medidas y Listo.
+
 - **Botón rojo +:** pide largo, ancho y grosor y agrega la tabla junto al mueble.
 - **Gestos sobre la pieza seleccionada:** un dedo la mueve; mantener presionado y arrastrar la sube o baja; dos dedos la giran, la paran o la ladean; doble toque la alterna entre acostada y parada. Mantener presionada cualquier pieza la agarra.
 

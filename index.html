@@ -547,23 +547,38 @@ $('#zin').onclick=()=>zoom(.7);$('#zout').onclick=()=>zoom(1.4);$('#zfit').oncli
 
 /* ---------- Barra de pieza seleccionada ---------- */
 let selShown=null,angOpen=false,angK='rx';
-const SB=[['lay','Acostar','<rect x="3" y="14" width="18" height="5" rx="1"/>'],['standF','Parar frente','<rect x="7" y="3" width="10" height="18" rx="1"/>'],
+const SB=[['stand','Parar','<rect x="8" y="3" width="8" height="18" rx="1"/>'],['lay','Acostar','<rect x="3" y="14" width="18" height="5" rx="1"/>'],['standF','Parar frente','<rect x="7" y="3" width="10" height="18" rx="1"/>'],
  ['standS','Parar lado','<path d="M10 3l4 2v16l-4-2z"/>'],['turn','Girar 90°','<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>'],
  ['tilt','Inclinar','<path d="M6 21L15 3l3 1.5L9 22.5z"/><path d="M3 21h18"/>'],['edit','Medidas','<rect x="2" y="8" width="20" height="8" rx="1"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>'],
  ['done','Listo','<path d="M5 12l5 5 9-10"/>']];
 const ANL={rx:'Inclinar',rz:'Ladear',ry:'Girar'};
 function renderSel(force){const bar=$('#selbar');if(!selP||tool==='pen'||tool==='tabla'){bar.hidden=true;selShown=null;return}
  bar.hidden=false;if(selShown===sel&&!force)return;selShown=sel;
- $('#sbrow').innerHTML=`<span class="ghelp">1 dedo: mover · mantén: subir o bajar · 2 dedos: girar, parar o ladear · doble toque: parar/acostar</span>`+SB.filter(x=>x[0]==='edit'||x[0]==='done').map(([k,l,ic])=>`<button class="sbb${k==='tilt'&&angOpen?' on':''}" data-sb="${k}"><svg class="i" viewBox="0 0 24 24">${ic}</svg>${l}</button>`).join('');renderAng()}
+ $('#sbrow').innerHTML=SB.filter(x=>['stand','lay','tilt','edit','done'].includes(x[0])).map(([k,l,ic])=>`<button class="sbb${k==='tilt'&&angOpen?' on':''}" data-sb="${k}"><svg class="i" viewBox="0 0 24 24">${ic}</svg>${l}</button>`).join('');renderAng()}
 function renderAng(){const a=$('#ang');a.hidden=!angOpen||!selP;if(a.hidden)return;const p=selP;
  a.innerHTML=Object.entries(ANL).map(([k,l])=>`<label>${l}<input type="range" min="-180" max="180" step="1" data-an="${k}" value="${p[k]||0}" aria-label="${l}"><input type="number" min="-180" max="180" step="1" data-an="${k}" value="${p[k]||0}" inputmode="decimal" aria-label="${l} en grados"></label>`).join('')+
  `<div class="q">${[0,15,30,45,90].map(v=>`<button data-aq="${v}">${v}°</button>`).join('')}<button data-aq="r">Enderezar</button></div><p class="note" style="margin:4px 0 0" id="angN">Grados rápidos para: ${ANL[angK]}</p>`}
+let tiltDir='rx';
+function askTilt(){const p=selP;if(!p)return;const cur=p[tiltDir]||0;
+ modal(`<h2 style="margin-top:0">¿A cuántos grados?</h2><div class="nb"><label>Grados (de −180 a 180)<input type="number" id="tgD" value="${cur||45}" min="-180" max="180" step="1" inputmode="numeric"></label></div>
+ <div class="chips">${[0,15,30,45,60,90].map(v=>`<button class="ch" data-tg="${v}">${v}°</button>`).join('')}</div>
+ <h3 style="font-size:14px;color:var(--mut);margin:14px 0 6px">Hacia dónde</h3>
+ <div class="chips" id="tgDir"><button class="ch${tiltDir==='rx'?' on':''}" data-td="rx">Adelante / atrás</button><button class="ch${tiltDir==='rz'?' on':''}" data-td="rz">A los lados</button><button class="ch${tiltDir==='ry'?' on':''}" data-td="ry">Girar sobre sí</button></div>
+ <div class="btns"><button class="btn" id="tgOk" style="flex:1">OK</button></div>`);
+ const box=$('#mbox');
+ box.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{$('#tgD').value=b.dataset.tg});
+ box.querySelectorAll('[data-td]').forEach(b=>b.onclick=()=>{tiltDir=b.dataset.td;box.querySelectorAll('[data-td]').forEach(x=>x.classList.toggle('on',x===b));$('#tgD').value=selP[tiltDir]||0});
+ const ok=()=>{let v=parseFloat($('#tgD').value);if(isNaN(v)){toast('Escribe los grados');return}v=normA(Math.max(-180,Math.min(180,v)));const q=selP;if(!q)return;
+  const s3=[q.w,q.h,q.d],r0={rx:q.rx||0,ry:q.ry||0,rz:q.rz||0},r1={...r0,[tiltDir]:v},bot=q.y+minYrel(s3,r0);
+  push(1);setPiece(sel,{[tiltDir]:v,y:tiltDir==='ry'?q.y:bot-minYrel(s3,r1)});$('#modal').hidden=true;render(true);toast(v?`Inclinada a ${v}°`:'Enderezada')};
+ $('#tgOk').onclick=ok;$('#tgD').addEventListener('keydown',e=>{if(e.key==='Enter')ok()});setTimeout(()=>$('#tgD').select(),50)}
 function orient(k){const p=selP;if(!p)return;const z=[p.w,p.h,p.d].sort((a,b)=>b-a),bot=p.y-p.h/2;let pt;
  if(k==='lay')pt={w:z[0],h:z[2],d:z[1],rx:0,rz:0};else if(k==='standF')pt={w:z[1],h:z[0],d:z[2],rx:0,rz:0};
  else if(k==='standS')pt={w:z[2],h:z[0],d:z[1],rx:0,rz:0};else pt={w:p.d,d:p.w,h:p.h};
  pt.y=Math.max(pt.h/2,bot+pt.h/2);push(1);setPiece(sel,pt);render(true);renderSel(true);toast({lay:'Acostada',standF:'Parada de frente',standS:'Parada de lado',turn:'Girada 90°'}[k])}
 $('#sbrow').onclick=e=>{const b=e.target.closest('[data-sb]');if(!b)return;const k=b.dataset.sb;
- if(k==='tilt'){angOpen=!angOpen;renderSel(true)}
+ if(k==='tilt')askTilt();
+ else if(k==='stand'){const p=selP;if(!p)return;const z=[p.w,p.h,p.d],th=z.indexOf(Math.min(...z));orient(!isRot(p)&&th===2&&p.h>=Math.max(p.w,p.d)?'standS':'standF')}
  else if(k==='edit'){openDrawer('pie');$('.dbody').scrollTop=0}
  else if(k==='done'){sel=null;angOpen=false;render(true)}
  else orient(k)};
