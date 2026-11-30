@@ -1,0 +1,28 @@
+# Taller de muebles 3D
+
+App web para diseñar muebles, estantes y repisas en 3D. Funciona en el celular, en tablet y en computadora, sin instalar nada.
+
+## Funciones
+
+- **Plantillas:** rectangular, 2 módulos, escalonado, librero abierto, gabinete, cajonera, mesa, banco y repisas flotantes.
+- **Medidas en cm:** ancho, alto y fondo; grosor de tabla de 6 a 30 mm; módulos, escalones, entrepaños, cajones, zoclo, fondo, puertas y jaladeras.
+- **Materiales:** pino, encino, nogal, cedro, triplay, MDF y melaminas, o un color propio por pieza.
+- **Paleta de dibujo:**
+  - Lápiz a mano alzada sobre el frente, el lado o arriba.
+  - Herramienta Tabla: una línea horizontal crea un entrepaño, una vertical una división y un rectángulo un frente o puerta.
+  - Borrador para quitar trazos y piezas.
+- **Edición de piezas:** tamaño, posición, color, duplicar y quitar.
+- **Vistas** 3D, frente, lado y arriba, con cotas sobre el modelo. Deshacer y rehacer.
+- **Lista de corte:** piezas agrupadas, m² de tablero, hojas de 122 × 244 cm (con 15% de merma) y peso aproximado.
+- **Proyectos:** se guardan en el navegador. También se puede sacar una imagen del diseño y copiar o pegar su código.
+
+## Publicar con GitHub Pages
+
+1. Sube `index.html` y `README.md` a la raíz del repositorio.
+2. Ve a **Settings → Pages**.
+3. En **Source** elige **Deploy from a branch**, la rama `main` y la carpeta `/ (root)`. Guarda.
+4. En uno o dos minutos la app estará en `https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/`.
+
+## Tecnología
+
+Es un solo archivo HTML con [Three.js r128](https://threejs.org/) y OrbitControls, cargados desde CDN. No necesita compilación ni dependencias locales. Para probarla en tu computadora basta con abrir `index.html` en el navegador.
