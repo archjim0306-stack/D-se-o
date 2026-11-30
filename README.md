@@ -4,6 +4,9 @@ App web para diseñar muebles, estantes y repisas en 3D. Funciona en el celular,
 
 ## Funciones
 
+- **Pantalla libre:** el modelo ocupa toda la pantalla. Las herramientas van en rieles a los lados que se pueden ocultar, y el menú se abre como panel deslizable.
+- **Posición de cada tabla:** acostar, parar de frente, parar de lado, girar 90° e inclinar, ladear o girar en cualquier ángulo de −180° a 180°.
+
 - **Plantillas:** rectangular, 2 módulos, escalonado, librero abierto, gabinete, cajonera, mesa, banco y repisas flotantes.
 - **Medidas en cm:** ancho, alto y fondo; grosor de tabla de 6 a 30 mm.
 - **Estructura con botones + / −:** de 2 a 12 escalones, de 1 a 8 módulos, entrepaños, y hasta 8 cajones por módulo o escalón (con frente, costados, trasera y piso). También zoclo, fondo, puertas y jaladeras.
